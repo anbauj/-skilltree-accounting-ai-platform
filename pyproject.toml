@@ -1,0 +1,9 @@
+[project]
+name = "accounting-ai-platform"
+version = "1.1.0"
+description = "Jurisdiction-neutral AI Infrastructure for Accounting and Tax Practices"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

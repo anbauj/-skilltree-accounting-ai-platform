@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    container_name: skilltree-accounting-ai-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://cpa_admin:cpa_secret_2026@postgres:5432/accounting_ai
+      - DEFAULT_JURISDICTION=US
+      - MOCK_LLM_MODE=true
+      - CORS_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: skilltree-postgres-rls
+    environment:
+      - POSTGRES_USER=cpa_admin
+      - POSTGRES_PASSWORD=cpa_secret_2026
+      - POSTGRES_DB=accounting_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: skilltree-redis-queue
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:

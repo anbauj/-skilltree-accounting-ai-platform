@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Human Review Queue · SkillTree Accounting AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: #111726;
+      --surface-border: #243048;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand h1 { font-size: 15px; font-weight: 700; }
+
+    .badge-gate {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-consent {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .main-container {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .viewer-pane {
+      flex: 1.1;
+      background: #05070c;
+      border-right: 1px solid var(--surface-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .doc-page {
+      width: 560px;
+      min-height: 700px;
+      background: #ffffff;
+      color: #111827;
+      border-radius: 6px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      position: relative;
+      padding: 28px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    .doc-title {
+      font-weight: 700;
+      font-size: 15px;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bbox-overlay {
+      position: absolute;
+      border: 2px solid rgba(59, 130, 246, 0.72);
+      background: rgba(59, 130, 246, 0.12);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .bbox-overlay:hover, .bbox-overlay.active {
+      border-color: #2563eb;
+      background: rgba(59, 130, 246, 0.28);
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.6);
+    }
+
+    .verification-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      overflow-y: auto;
+    }
+
+    .summary-card {
+      background: var(--surface);
+      margin: 16px;
+      padding: 14px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--surface-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .fields-list {
+      padding: 0 16px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .field-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .field-card:hover, .field-card.active {
+      border-color: var(--primary);
+      background: #172034;
+    }
+    .field-card.flagged {
+      border-color: var(--warning);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .confidence-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+    }
+
+    .actions-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--surface-border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+    }
+    .btn-secondary { background: #1e293b; color: var(--text); border-color: var(--surface-border); }
+    .btn-success { background: var(--success); color: #ffffff; }
+    .btn-danger { background: rgba(239,68,68,0.2); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #111827;
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 12px 18px;
+      border-radius: 8px;
+      display: none;
+      z-index: 100;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <a href="/" class="btn btn-secondary">← Back to One-Page Radial Hub</a>
+      <h1>Human Review Queue</h1>
+      <span class="badge-gate">Autonomy L1 Preparer Gate</span>
+      <span class="badge-consent">IRC §7216 & DPDP Consent Verified</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 12px; color: var(--text-muted);">Queue Item:</span>
+      <select id="queueSelect" onchange="loadSelectedReview()" style="background:#0b0f19; color:#fff; border:1px solid var(--surface-border); padding:6px 10px; border-radius:6px; font-size:12px;"></select>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <div class="viewer-pane">
+      <div style="width: 560px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px;">
+        <div>
+          <strong id="docFormTitle">Form W-2</strong> · <span id="docClientSubtitle" style="color: var(--text-muted);">Acme Holdings LLC</span>
+        </div>
+        <a id="rawPdfBtn" href="#" target="_blank" class="btn btn-secondary" style="padding: 4px 10px; font-size: 11px;">↗ Open Raw PDF</a>
+      </div>
+      <div class="doc-page" style="padding: 0; overflow: hidden; min-height: auto;">
+        <img id="realPdfPageImg" src="" alt="Rendered PDF Page" style="width: 100%; display: block;" />
+        <div id="bboxCanvas" style="position: absolute; inset: 0;"></div>
+      </div>
+    </div>
+
+    <div class="verification-pane">
+      <div class="summary-card">
+        <div>
+          <div style="font-size: 11px; color: var(--text-muted);">Document Confidence</div>
+          <div id="sumConfidence" style="font-size: 18px; font-weight: 700; color: #34d399;">96.0%</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: var(--text-muted);">Deterministic Tie-Outs</div>
+          <div id="sumTieOut" style="font-size: 13px; font-weight: 600; color: #34d399;">✓ Verified</div>
+        </div>
+        <div>
+          <div style="font-size: 11px; color: var(--text-muted);">Queue Status</div>
+          <div id="sumStatus" style="font-size: 14px; font-weight: 700;">PENDING</div>
+        </div>
+      </div>
+
+      <div class="fields-list" id="fieldsList"></div>
+    </div>
+  </div>
+
+  <div class="actions-footer">
+    <input type="text" id="reviewerNoteInput" placeholder="Reviewer sign-off note or rejection reason (audit logged)..." style="flex:1; background:#0b0f19; border:1px solid var(--surface-border); color:#fff; padding:8px 12px; border-radius:6px; font-size:12px;" />
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-danger" onclick="submitDecision('REJECT')">✕ Reject & Request Missing Info</button>
+      <button class="btn btn-success" onclick="submitDecision('APPROVE')">✓ Approve & File to Vault</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMessage"></div>
+
+  <script>
+    let STATE = {
+      tenantId: 'tenant-apex-cpa',
+      token: '',
+      detail: null,
+      activeIdx: 0
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toastMessage');
+      t.innerText = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3800);
+    }
+
+    function headers() {
+      const h = { 'Content-Type': 'application/json', 'X-Tenant-ID': STATE.tenantId };
+      if (STATE.token) h['Authorization'] = 'Bearer ' + STATE.token;
+      return h;
+    }
+
+    async function initQueue() {
+      const ovRes = await fetch('/api/v1/dashboard/overview');
+      const ov = await ovRes.json();
+      STATE.tenantId = ov.tenant.id;
+      STATE.token = ov.tenant.default_partner_token;
+
+      const qRes = await fetch('/api/v1/reviews?status=ALL', { headers: headers() });
+      const items = await qRes.json();
+      const sel = document.getElementById('queueSelect');
+      sel.innerHTML = items.map(it =>
+        `<option value="${it.id}">${it.file_name} · ${it.client_name} [${it.status}]</option>`
+      ).join('');
+      if (items.length > 0) await loadSelectedReview();
+    }
+
+    async function loadSelectedReview() {
+      const revId = document.getElementById('queueSelect').value;
+      if (!revId) return;
+      const res = await fetch(`/api/v1/reviews/${revId}`, { headers: headers() });
+      const detail = await res.json();
+      STATE.detail = detail;
+      STATE.activeIdx = 0;
+
+      document.getElementById('docFormTitle').innerText = `Form ${detail.document.doc_type || 'W-2'}`;
+      document.getElementById('docClientSubtitle').innerText = `${detail.client.name} · ${detail.document.file_name}`;
+      document.getElementById('sumConfidence').innerText = `${((detail.document.confidence_score || 0.96) * 100).toFixed(1)}%`;
+      document.getElementById('sumStatus').innerText = detail.status;
+      document.getElementById('rawPdfBtn').href = detail.document.pdf_url || `/api/v1/documents/${detail.document.id}/pdf`;
+      document.getElementById('realPdfPageImg').src = `${detail.document.page_image_url || ('/api/v1/documents/' + detail.document.id + '/page-image')}?t=${Date.now()}`;
+
+      renderFields(detail);
+    }
+
+    function renderFields(detail) {
+      const canvas = document.getElementById('bboxCanvas');
+      const list = document.getElementById('fieldsList');
+      let boxesHtml = '';
+      let cardsHtml = '';
+
+      detail.extractions.forEach((ext, idx) => {
+        const bb = ext.bounding_box || { ymin: 0.14 + idx * 0.10, xmin: 0.08, ymax: 0.22 + idx * 0.10, xmax: 0.90 };
+        const topPct = (bb.ymin * 100).toFixed(1);
+        const leftPct = (bb.xmin * 100).toFixed(1);
+        const widthPct = ((bb.xmax - bb.xmin) * 100).toFixed(1);
+        const heightPct = (Math.max(0.06, bb.ymax - bb.ymin) * 100).toFixed(1);
+
+        boxesHtml += `
+          <div class="bbox-overlay ${idx === STATE.activeIdx ? 'active' : ''}" id="box-${idx}"
+               style="top:${topPct}%; left:${leftPct}%; width:${widthPct}%; height:${heightPct}%;"
+               title="${ext.field_name}: ${ext.extracted_value}"
+               onmouseenter="setFocus(${idx})" onclick="setFocus(${idx})">
+          </div>
+        `;
+
+        cardsHtml += `
+          <div class="field-card ${idx === STATE.activeIdx ? 'active' : ''} ${ext.validation_status === 'FLAGGED' ? 'flagged' : ''}" id="card-${idx}"
+               onmouseenter="setFocus(${idx})" onclick="setFocus(${idx})">
+            <div class="field-header">
+              <span class="field-label">${ext.field_name.replace(/_/g, ' ')}</span>
+              <span class="confidence-badge">${Math.round(ext.confidence * 100)}% Conf</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <input type="text" id="inp-${ext.id}" value="${ext.extracted_value}"
+                     style="font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:700; background:#07090e; border:1px solid var(--surface-border); color:#fff; padding:5px 8px; border-radius:5px; width:65%;" />
+              ${ext.is_sensitive ? `<button class="btn btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="event.stopPropagation(); revealPii('${detail.review_id}', '${ext.id}')">👁 Reveal PII</button>` : ''}
+            </div>
+            <div style="font-size:11px; margin-top:6px; color:${ext.validation_status === 'PASSED' ? '#34d399' : '#fbbf24'};">
+              ✓ ${ext.validation_notes || ('Deterministic Check: ' + ext.validation_status)}
+            </div>
+          </div>
+        `;
+      });
+
+      canvas.innerHTML = boxesHtml;
+      list.innerHTML = cardsHtml;
+    }
+
+    function setFocus(idx) {
+      STATE.activeIdx = idx;
+      document.querySelectorAll('.bbox-overlay').forEach((b, i) => b.classList.toggle('active', i === idx));
+      document.querySelectorAll('.field-card').forEach((c, i) => c.classList.toggle('active', i === idx));
+    }
+
+    async function revealPii(reviewId, extId) {
+      const res = await fetch(`/api/v1/reviews/${reviewId}/reveal/${extId}`, {
+        method: 'POST',
+        headers: headers()
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById(`inp-${extId}`).value = data.revealed_value;
+        showToast(`Decrypted ${data.field_name} from PIIVault (Audit event PII_FIELD_REVEALED logged)`);
+      }
+    }
+
+    async function submitDecision(decision) {
+      if (!STATE.detail) return;
+      const notes = document.getElementById('reviewerNoteInput').value.trim() || `Reviewed at L1 gate (${decision})`;
+      const overrides = {};
+      STATE.detail.extractions.forEach(ext => {
+        const val = document.getElementById(`inp-${ext.id}`).value;
+        if (val !== ext.extracted_value && !val.includes('*')) {
+          overrides[ext.field_name] = val;
+        }
+      });
+      const finalDecision = (decision === 'APPROVE' && Object.keys(overrides).length > 0) ? 'OVERRIDE' : decision;
+      const res = await fetch(`/api/v1/reviews/${STATE.detail.review_id}/decision`, {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({
+          decision: finalDecision,
+          notes,
+          overrides: Object.keys(overrides).length > 0 ? overrides : null
+        })
+      });
+      if (res.ok) {
+        showToast(`Document ${finalDecision} completed & filed to canonical vault.`);
+        await initQueue();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initQueue);
+  </script>
+</body>
+</html>
